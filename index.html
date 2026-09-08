@@ -3,295 +3,735 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Vidéaste — Scrollytelling</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
+  <title>Loïc Fabre — Vidéaste · Serre Chevalier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f8f9f0; --ink:#020c45; }
+    :root {
+      --paper:#f2f1ed;
+      --ink:#14171a;
+      --gray:#6d7278;
+      --line:rgba(20,23,26,.12);
+      --signal:#c65a2e;
+      --soft:0 24px 70px rgba(0,0,0,.10);
+    }
     * { margin:0; padding:0; box-sizing:border-box; }
     html { scroll-behavior:smooth; }
-    body { font-family:'Helvetica Neue',Arial,sans-serif; background:var(--bg); color:var(--ink); overflow-x:hidden; }
+    body { font-family:'DM Sans',Arial,sans-serif; background:var(--paper); color:var(--ink); overflow-x:hidden; }
     body.locked { overflow:hidden; }
-    ::selection { background:var(--ink); color:var(--bg); }
+    ::selection { background:var(--ink); color:var(--paper); }
 
-    nav { position:fixed; top:0; width:100%; z-index:1000; padding:1.5rem 3rem;
-          display:flex; justify-content:space-between; align-items:center;
-          background:linear-gradient(to bottom, rgba(248,249,240,.92), transparent); }
-    nav .logo { font-size:1.4rem; font-weight:700; letter-spacing:3px; text-transform:uppercase; }
-    nav ul { list-style:none; display:flex; gap:2rem; }
-    nav a { color:rgba(2,12,69,.65); text-decoration:none; font-size:.9rem; letter-spacing:1px; transition:color .3s; }
-    nav a:hover { color:var(--ink); }
+    .grain {
+      position:fixed; inset:0; z-index:1500; pointer-events:none; opacity:.055; mix-blend-mode:overlay;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
 
-    .hero { height:100vh; display:flex; flex-direction:column; justify-content:center;
-            align-items:center; text-align:center; position:relative; background:#000; }
-    .hero-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-    .hero::after { content:''; position:absolute; inset:0; background:rgba(2,12,69,.55); }
-    .hero-content { position:relative; z-index:1; color:#fff; }
-    .hero h1 { font-size:clamp(2.5rem,6vw,5rem); font-weight:900; letter-spacing:-2px; line-height:1.1; margin-bottom:1rem; }
-    .hero h1 span { color:var(--bg); font-style:italic; }
-    .hero p { font-size:1.2rem; color:rgba(248,249,240,.8); max-width:500px; margin:0 auto 2rem; }
-    .scroll-indicator { position:absolute; bottom:2rem; z-index:1; animation:bounce 2s infinite; }
-    .scroll-indicator span { display:block; width:24px; height:24px;
-          border-right:2px solid var(--bg); border-bottom:2px solid var(--bg); transform:rotate(45deg); }
-    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(12px)} }
+    .margin-note {
+      position:fixed; left:1rem; top:50%; transform:translateY(-50%);
+      writing-mode:vertical-rl; rotate:180deg;
+      font-size:.58rem; letter-spacing:.32em; text-transform:uppercase; color:var(--gray);
+      z-index:800; opacity:.75; pointer-events:none;
+    }
+    body.night .margin-note { color:rgba(255,255,255,.45); }
 
-    h2 span { background:var(--ink); color:var(--bg); padding:.02em .3em; border-radius:.12em; }
+    .top-logo {
+      position:fixed; top:1.6rem; left:2.2rem; z-index:900;
+      font-size:.72rem; font-weight:700; letter-spacing:.28em; text-transform:uppercase;
+      color:#fff; mix-blend-mode:difference; transition:opacity .5s ease;
+    }
+    body.has-cp .top-logo { opacity:.35; }
+    .top-cats { position:fixed; top:1.4rem; right:2.2rem; z-index:950; }
+    .cats-button {
+      border:none; background:none; cursor:pointer; font-family:inherit;
+      font-size:.72rem; font-weight:700; letter-spacing:.28em; text-transform:uppercase;
+      color:#fff; mix-blend-mode:difference; padding:.4rem 0; border-bottom:1px solid rgba(255,255,255,.4);
+    }
+    .cats-menu {
+      position:absolute; top:calc(100% + .9rem); right:0; min-width:200px;
+      background:#fff; border:1px solid var(--line); border-radius:4px; padding:.5rem; box-shadow:var(--soft);
+      opacity:0; visibility:hidden; transform:translateY(-6px); transition:.25s cubic-bezier(.22,1,.36,1);
+    }
+    .top-cats:hover .cats-menu, .top-cats:focus-within .cats-menu { opacity:1; visibility:visible; transform:translateY(0); }
+    .cats-menu a { display:block; padding:.7rem .9rem; border-radius:3px; text-decoration:none; color:var(--ink); font-size:.85rem; font-weight:500; transition:.15s; }
+    .cats-menu a:hover { background:var(--paper); padding-left:1.2rem; color:var(--signal); }
 
-    .scrollytelling { padding:8rem 2rem; }
-    .scrollytelling .container { max-width:1200px; margin:0 auto; display:grid;
-          grid-template-columns:1fr 1fr; gap:4rem; align-items:center; }
-    .scrollytelling h2 { font-size:clamp(2rem,4vw,3rem); margin-bottom:1.5rem; line-height:1.2; }
-    .scrollytelling p { font-size:1.1rem; color:rgba(2,12,69,.65); line-height:1.8; margin-bottom:1rem; }
-    .media-block { border-radius:16px; overflow:hidden; height:420px; }
-    .media-block img { width:100%; height:120%; object-fit:cover; display:block;
-          filter:grayscale(100%); transition:filter .5s ease; }
-    .media-block img:hover { filter:grayscale(0%); }
+    /* ══ JAUGE ══ */
+    .gauge { position:fixed; right:1.6rem; top:50%; transform:translateY(-50%); z-index:800; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+    .gauge button { width:34px; height:28px; border:none; background:none; cursor:pointer; position:relative; padding:0; }
+    .gauge button::after {
+      content:''; position:absolute; right:0; top:50%; transform:translateY(-50%);
+      width:1px; height:20px; background:rgba(20,23,26,.3);
+      transition:.4s cubic-bezier(.22,1,.36,1);
+    }
+    body.night .gauge button::after { background:rgba(255,255,255,.35); }
+    .gauge button:hover::after { height:28px; }
+    .gauge button.active::after { height:36px; width:2px; background:var(--signal); }
+    .gauge-label {
+      position:absolute; right:calc(100% + .5rem); top:50%; transform:translateY(-50%);
+      white-space:nowrap; font-size:.62rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+      color:var(--gray); opacity:0; transition:.2s; pointer-events:none;
+    }
+    body.night .gauge-label { color:rgba(255,255,255,.6); }
+    .gauge button:hover .gauge-label { opacity:1; }
 
-    .stack-section { position:relative; height:700vh; background:var(--bg); }
-    .stack-sticky { position:sticky; top:0; height:100vh; display:flex; flex-direction:column;
-          align-items:center; justify-content:center; gap:2.5rem; overflow:hidden; }
-    .stack-head { width:min(90vw,860px); display:flex; justify-content:space-between; align-items:baseline; }
-    .stack-head h2 { font-size:clamp(1.8rem,3.5vw,2.6rem); }
-    .stack-counter { color:rgba(2,12,69,.5); letter-spacing:2px; font-variant-numeric:tabular-nums; }
-    .stack { position:relative; width:min(90vw,860px); aspect-ratio:16/10;
-             transition:transform .6s cubic-bezier(.16,1,.3,1), filter .6s; }
-    body.locked .stack { transform:scale(.94); filter:blur(3px); }
-    .stack-card { position:absolute; inset:0; border-radius:18px; overflow:hidden; background:#fff;
-          box-shadow:0 30px 80px rgba(2,12,69,.25); will-change:transform,opacity; cursor:pointer; }
-    .stack-card img { width:100%; height:100%; object-fit:cover; display:block;
-          filter:grayscale(100%); transition:filter .5s ease; }
-    .stack-card:hover img { filter:grayscale(0%); }
-    .stack-card .stack-label { position:absolute; left:0; right:0; bottom:0; padding:1.4rem 1.6rem;
-          background:linear-gradient(to top, rgba(2,12,69,.85), transparent);
-          display:flex; justify-content:space-between; align-items:baseline; }
-    .stack-card .stack-label h3 { font-size:1.05rem; color:#fff; }
-    .stack-card .stack-label span { color:var(--bg); font-size:.85rem; }
-    .stack-hint { color:rgba(2,12,69,.45); font-size:.85rem; letter-spacing:1px; }
+    /* ══ HERO ══ */
+    .landing { position:relative; height:100vh; overflow:hidden; background:#0a0a0a; }
+    .landing-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:saturate(.55) contrast(1.05); }
+    .landing::after { content:''; position:absolute; inset:0; background:linear-gradient(to top, rgba(8,9,10,.75), rgba(8,9,10,.35) 50%, rgba(8,9,10,.55)); }
+    .landing-inner { position:relative; z-index:2; height:100%; display:grid; grid-template-columns:1.25fr .75fr; align-items:end; gap:3rem; padding:0 4vw 18vh; }
+    .landing-kicker { font-size:.66rem; letter-spacing:.4em; text-transform:uppercase; color:rgba(255,255,255,.55); margin-bottom:1.6rem; }
+    .landing-kicker b { color:var(--signal); font-weight:700; }
+    .landing h1 { color:#fff; font-size:clamp(2.8rem,7vw,5.6rem); font-weight:500; letter-spacing:-.035em; line-height:1.02; margin-bottom:1.6rem; }
+    .landing h1 em { font-style:italic; color:var(--signal); }
+    .landing-tag { max-width:460px; font-size:.98rem; line-height:1.7; color:rgba(255,255,255,.68); margin-bottom:2.4rem; }
+    .start-btn { display:inline-block; padding:1rem 2.2rem; border:1px solid rgba(255,255,255,.45); border-radius:2px; color:#fff; text-decoration:none; font-size:.7rem; font-weight:700; letter-spacing:.28em; text-transform:uppercase; transition:.35s cubic-bezier(.22,1,.36,1); }
+    .start-btn:hover { background:var(--signal); border-color:var(--signal); }
+    .landing-meta { align-self:end; }
+    .meta-row { display:flex; justify-content:space-between; gap:2rem; padding:.6rem 0; border-top:1px solid rgba(255,255,255,.18); font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); }
+    .meta-row b { color:#fff; font-weight:700; letter-spacing:.1em; }
+    .meta-row b.sig { color:var(--signal); }
+    .landing-ridge { position:absolute; bottom:-1px; left:0; width:100%; height:13vh; z-index:1; display:block; }
 
-    .project-modal { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center;
-          background:rgba(2,12,69,.55); backdrop-filter:blur(8px);
-          opacity:0; visibility:hidden; transition:opacity .45s ease, visibility .45s; }
+    /* ══ DESCENTE ══ */
+    .descent { position:relative; height:600vh; background:var(--paper); }
+    .scene { position:sticky; top:0; height:100vh; overflow:hidden; background:var(--paper); transition:background .9s ease; }
+    .scene.phase-fog { background:#e0dfdb; }
+    .scene.phase-dusk { background:#33363a; }
+    .scene.phase-night { background:#101214; }
+
+    .celestial {
+      position:absolute; z-index:0; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%;
+      background:#f6f1e4; box-shadow:0 0 70px 12px rgba(246,241,228,.6);
+      transition:background .9s, box-shadow .9s, width .9s, height .9s, margin .9s;
+    }
+    .scene.phase-dusk .celestial { background:#f0e2cc; box-shadow:0 0 60px 10px rgba(240,226,204,.4); }
+    .scene.phase-night .celestial { background:#e6ebef; box-shadow:0 0 40px 6px rgba(230,235,239,.35); width:46px; height:46px; margin:-23px 0 0 -23px; }
+
+    .terrain { position:absolute; inset:0; width:100%; height:100%; z-index:1; will-change:transform; }
+    .terrain-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+    .grid-line { stroke:var(--line); stroke-width:1; }
+    .grid-label { font-size:10px; letter-spacing:.18em; fill:rgba(20,23,26,.4); font-family:'DM Sans',Arial,sans-serif; }
+    .scene.phase-dusk .grid-line, .scene.phase-night .grid-line { stroke:rgba(255,255,255,.10); }
+    .scene.phase-dusk .grid-label, .scene.phase-night .grid-label { fill:rgba(255,255,255,.4); }
+    .mass { fill:rgba(20,23,26,.045); }
+    .scene.phase-dusk .mass, .scene.phase-night .mass { fill:rgba(255,255,255,.05); }
+    .path-base { fill:none; stroke:rgba(20,23,26,.22); stroke-width:1.5; stroke-dasharray:2 8; }
+    .scene.phase-dusk .path-base, .scene.phase-night .path-base { stroke:rgba(255,255,255,.25); }
+    .path-progress { fill:none; stroke:var(--signal); stroke-width:2; }
+    .skier-dot { fill:var(--signal); }
+
+    /* décors carte */
+    .deco-line { fill:none; stroke:rgba(20,23,26,.55); stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; }
+    .deco-fill { fill:rgba(20,23,26,.06); stroke:rgba(20,23,26,.55); stroke-width:1.2; }
+    .deco-fill-strong { fill:rgba(20,23,26,.12); stroke:rgba(20,23,26,.55); stroke-width:1.2; }
+    .scene.phase-dusk .deco-line, .scene.phase-night .deco-line { stroke:rgba(255,255,255,.55); }
+    .scene.phase-dusk .deco-fill, .scene.phase-night .deco-fill { fill:rgba(255,255,255,.06); stroke:rgba(255,255,255,.55); }
+    .scene.phase-dusk .deco-fill-strong, .scene.phase-night .deco-fill-strong { fill:rgba(255,255,255,.12); stroke:rgba(255,255,255,.55); }
+    .deco-label { font-size:9px; letter-spacing:.22em; fill:rgba(20,23,26,.5); font-family:'DM Sans',Arial,sans-serif; text-transform:uppercase; }
+    .scene.phase-dusk .deco-label, .scene.phase-night .deco-label { fill:rgba(255,255,255,.5); }
+
+    /* nuages ancrés sous le sommet */
+    .cloud-path { fill:rgba(255,255,255,.75); stroke:rgba(20,23,26,.25); stroke-width:1.2; }
+    .scene.phase-fog .cloud-path { fill:rgba(255,255,255,.85); stroke:rgba(20,23,26,.2); }
+    .scene.phase-dusk .cloud-path { fill:rgba(255,255,255,.25); stroke:rgba(255,255,255,.35); }
+    .scene.phase-night .cloud-path { fill:rgba(255,255,255,.12); stroke:rgba(255,255,255,.22); }
+    .cloud-anim { animation:cloudDrift 16s ease-in-out infinite alternate; }
+    .cloud-anim.slow { animation-duration:22s; }
+    @keyframes cloudDrift { from { transform:translateX(-26px); } to { transform:translateX(26px); } }
+
+    .hud { position:absolute; left:2.2rem; bottom:2.2rem; z-index:10; transition:opacity .5s ease; }
+    body.has-cp .hud { opacity:.3; }
+    .alt-main { display:flex; align-items:baseline; gap:.3rem; color:var(--ink); transition:color .9s; }
+    .scene.phase-dusk .alt-main, .scene.phase-night .alt-main { color:#fff; }
+    .alt-num { font-size:clamp(2.4rem,5vw,3.6rem); font-weight:400; font-variant-numeric:tabular-nums; line-height:1; letter-spacing:-.02em; }
+    .alt-unit { font-size:.9rem; font-weight:500; color:var(--gray); }
+    .scene.phase-dusk .alt-unit, .scene.phase-night .alt-unit { color:rgba(255,255,255,.5); }
+    .alt-label { display:block; margin-top:.5rem; font-size:.62rem; letter-spacing:.28em; text-transform:uppercase; color:var(--gray); }
+    .scene.phase-dusk .alt-label, .scene.phase-night .alt-label { color:rgba(255,255,255,.5); }
+    .progress { margin-top:1rem; width:140px; height:1px; background:var(--line); }
+    .scene.phase-dusk .progress, .scene.phase-night .progress { background:rgba(255,255,255,.2); }
+    .progress-fill { height:100%; width:0%; background:var(--signal); }
+
+    /* ══ CHECKPOINTS ══ */
+    .checkpoint { position:absolute; inset:0; display:flex; align-items:center; pointer-events:none; opacity:0; transition:opacity .5s ease; z-index:20; }
+    .checkpoint.left { justify-content:flex-start; padding-left:6vw; }
+    .checkpoint.right { justify-content:flex-end; padding-right:7rem; }
+    .checkpoint.active { opacity:1; pointer-events:auto; }
+    .cp-card { width:min(480px,88vw); max-height:84vh; overflow-y:auto; background:#fff; border-radius:6px; box-shadow:var(--soft); transform:translateY(26px); transition:transform .7s cubic-bezier(.22,1,.36,1); }
+    .checkpoint.active .cp-card { transform:translateY(0); }
+    .scene.phase-dusk .cp-card, .scene.phase-night .cp-card { background:#191b1e; color:#f2f1ed; }
+    .cp-card img { width:100%; aspect-ratio:16/10; height:auto; object-fit:cover; display:block; }
+    .cp-inner { padding:2.2rem; }
+    .cp-meta { font-size:.62rem; font-weight:700; letter-spacing:.26em; text-transform:uppercase; color:var(--gray); margin-bottom:.9rem; }
+    .cp-meta i { font-style:normal; color:var(--signal); }
+    .scene.phase-dusk .cp-meta, .scene.phase-night .cp-meta { color:rgba(242,241,237,.5); }
+    .cp-card h2 { font-size:clamp(1.6rem,2.6vw,2.1rem); font-weight:500; letter-spacing:-.02em; line-height:1.15; margin-bottom:1.1rem; }
+    .cp-card h2 em { font-style:italic; }
+    .cp-card p { font-size:.95rem; line-height:1.75; color:var(--gray); margin-bottom:1rem; }
+    .scene.phase-dusk .cp-card p, .scene.phase-night .cp-card p { color:rgba(242,241,237,.6); }
+    .cp-card strong { color:inherit; font-weight:700; }
+    .btn { display:inline-block; margin-top:.4rem; padding:.85rem 1.7rem; border:none; border-radius:2px; background:var(--ink); color:var(--paper); cursor:pointer; text-decoration:none; font-size:.68rem; font-weight:700; letter-spacing:.24em; text-transform:uppercase; transition:.3s cubic-bezier(.22,1,.36,1); }
+    .btn:hover { background:var(--signal); }
+    .scene.phase-dusk .btn, .scene.phase-night .btn { background:#f2f1ed; color:var(--ink); }
+    .scene.phase-dusk .btn:hover, .scene.phase-night .btn:hover { background:var(--signal); color:#fff; }
+
+    /* stack scroll-driven */
+    .stack-head { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; margin-bottom:1.2rem; }
+    .stack-counter { font-size:.72rem; letter-spacing:.18em; color:var(--gray); font-variant-numeric:tabular-nums; }
+    .stack { position:relative; width:100%; aspect-ratio:16/10; margin-bottom:1rem; }
+    .stack-card { position:absolute; inset:0; border-radius:6px; overflow:hidden; background:#111; box-shadow:0 18px 50px rgba(0,0,0,.18); cursor:pointer; }
+    .stack-card img { width:100%; height:100%; object-fit:cover; display:block; }
+    .stack-label { position:absolute; left:0; right:0; bottom:0; padding:1.1rem 1.3rem; display:flex; justify-content:space-between; align-items:baseline; background:linear-gradient(to top, rgba(10,10,12,.85), transparent); color:#fff; }
+    .stack-label h3 { font-size:.95rem; font-weight:500; }
+    .stack-label span { font-size:.75rem; opacity:.7; }
+    .stack-hint { font-size:.62rem; letter-spacing:.22em; text-transform:uppercase; color:var(--gray); text-align:center; }
+
+    /* ══ BOUTON PELLICULE ══ */
+    .strip-btn {
+      display:block; margin-top:1.2rem; text-decoration:none;
+      background:#101214; border-radius:6px; overflow:hidden; box-shadow:var(--soft);
+      transition:transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s;
+    }
+    .strip-btn:hover { transform:translateY(-5px); box-shadow:0 30px 70px rgba(0,0,0,.2); }
+    .strip-holes {
+      display:block; height:13px; background-color:#101214;
+      background-image:radial-gradient(circle at 10px 6.5px, rgba(242,241,237,.85) 2.6px, transparent 3.2px);
+      background-size:20px 13px; background-position:4px 0;
+    }
+    .strip-frames { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; padding:0 6px; }
+    .strip-frames img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; filter:grayscale(100%); transition:filter .45s ease; }
+    .strip-btn:hover .strip-frames img { filter:grayscale(0%); }
+    .strip-label { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.95rem 1rem; }
+    .strip-count { font-size:.66rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:rgba(242,241,237,.6); }
+    .strip-go { font-size:.68rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--signal); transition:transform .3s; }
+    .strip-btn:hover .strip-go { transform:translateX(4px); }
+
+    /* cats */
+    .cat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:.9rem; margin-top:1.3rem; }
+    .cat-card { position:relative; aspect-ratio:1/1; overflow:hidden; border-radius:4px; text-decoration:none; color:#fff; background:#111; }
+    .cat-card img { width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.22,1,.36,1); }
+    .cat-card:hover img { transform:scale(1.04); }
+    .cat-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; padding:1rem; background:linear-gradient(to top, rgba(10,10,12,.85), transparent 60%); }
+    .cat-overlay h3 { font-size:.95rem; font-weight:500; margin-bottom:.15rem; }
+    .cat-overlay span { font-size:.65rem; letter-spacing:.14em; opacity:.7; }
+
+    /* contact */
+    .contact-form { display:flex; flex-direction:column; gap:.9rem; margin-top:1.4rem; }
+    .contact-form input, .contact-form textarea { width:100%; padding:.95rem 1.1rem; border-radius:3px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-family:inherit; font-size:.92rem; }
+    .scene.phase-dusk .contact-form input, .scene.phase-dusk .contact-form textarea,
+    .scene.phase-night .contact-form input, .scene.phase-night .contact-form textarea { background:#101214; border-color:rgba(255,255,255,.15); color:#f2f1ed; }
+    .contact-form :focus { outline:none; border-color:var(--signal); }
+
+    /* modale */
+    .project-modal { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; background:rgba(10,12,14,.8); opacity:0; visibility:hidden; transition:.35s ease; }
     .project-modal.open { opacity:1; visibility:visible; }
-    .modal-card { position:relative; width:min(92vw,900px); background:var(--bg); border-radius:20px; overflow:hidden;
-          box-shadow:0 40px 120px rgba(2,12,69,.45);
-          transform:scale(.85) translateY(30px); transition:transform .5s cubic-bezier(.16,1,.3,1); }
-    .project-modal.open .modal-card { transform:scale(1) translateY(0); }
-    .modal-card img { width:100%; height:min(52vh,480px); object-fit:cover; display:block; }
-    .modal-body { padding:1.6rem 2rem 1.8rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
-    .modal-body h3 { font-size:1.5rem; }
-    .modal-body .year { color:rgba(2,12,69,.55); }
-    .modal-actions a { padding:.8rem 1.6rem; background:var(--ink); color:var(--bg); text-decoration:none;
-          border-radius:50px; font-weight:700; transition:transform .3s; }
-    .modal-actions a:hover { transform:translateY(-2px); }
-    .modal-close { position:absolute; top:1rem; right:1rem; width:42px; height:42px; border:none; border-radius:50%;
-          background:rgba(248,249,240,.92); color:var(--ink); font-size:1.1rem; cursor:pointer; }
+    .modal-card { width:min(92vw,880px); max-height:90vh; overflow-y:auto; background:#fff; border-radius:6px; box-shadow:0 40px 120px rgba(0,0,0,.5); transform:translateY(24px); transition:transform .5s cubic-bezier(.22,1,.36,1); position:relative; }
+    .project-modal.open .modal-card { transform:translateY(0); }
+    .modal-card img { width:100%; height:min(50vh,460px); object-fit:cover; display:block; }
+    .modal-content { padding:1.8rem 2rem 2rem; }
+    .modal-content h3 { font-size:1.5rem; font-weight:500; letter-spacing:-.02em; margin-bottom:.3rem; }
+    .modal-content .year { display:block; color:var(--gray); font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; margin-bottom:1rem; }
+    .modal-desc { font-size:.95rem; line-height:1.75; color:var(--gray); margin-bottom:1.2rem; }
+    .modal-actions a { display:inline-block; padding:.85rem 1.7rem; background:var(--ink); color:var(--paper); border-radius:2px; text-decoration:none; font-size:.68rem; font-weight:700; letter-spacing:.24em; text-transform:uppercase; }
+    .modal-actions a:hover { background:var(--signal); }
+    .modal-close { position:absolute; top:1rem; right:1rem; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,.92); color:var(--ink); font-size:1rem; cursor:pointer; }
 
-    .projects { padding:8rem 2rem; max-width:1200px; margin:0 auto; }
-    .projects h2 { font-size:clamp(2rem,4vw,3rem); margin-bottom:3rem; text-align:center; }
-    .project-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:2rem; }
-    a.project-card { text-decoration:none; color:inherit; display:block; border-radius:16px;
-          overflow:hidden; position:relative; aspect-ratio:16/9; }
-    .project-card img { width:100%; height:100%; object-fit:cover;
-          filter:grayscale(100%); transition:filter .5s ease, transform .6s ease; }
-    .project-card:hover img { filter:grayscale(0%); transform:scale(1.05); }
-    .project-card .overlay { position:absolute; inset:0; padding:2rem; display:flex; flex-direction:column;
-          justify-content:flex-end; background:linear-gradient(to top, rgba(2,12,69,.9) 0%, transparent 60%); }
-    .project-card .overlay h3 { font-size:1.3rem; margin-bottom:.5rem; color:#fff; }
-    .project-card .overlay span { color:var(--bg); font-size:.85rem; letter-spacing:1px; text-transform:uppercase; }
-
-    .contact { padding:8rem 2rem; text-align:center; background:var(--ink); color:var(--bg); }
-    .contact h2 { font-size:clamp(2rem,4vw,3rem); margin-bottom:1rem; }
-    .contact > p { color:rgba(248,249,240,.7); font-size:1.1rem; margin-bottom:2rem; }
-    .contact-form { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:1rem; text-align:left; }
-    .contact-form input,.contact-form textarea { padding:1rem 1.2rem; border-radius:12px;
-          border:1px solid rgba(248,249,240,.25); background:rgba(248,249,240,.08);
-          color:var(--bg); font-family:inherit; font-size:1rem; }
-    .contact-form ::placeholder { color:rgba(248,249,240,.45); }
-    .contact-form :focus { outline:none; border-color:var(--bg); }
-    .contact-form .btn { border:none; cursor:pointer; padding:1rem 3rem; background:var(--bg); color:var(--ink);
-          font-weight:700; font-size:1rem; border-radius:50px; transition:transform .3s; }
-    .contact-form .btn:hover { transform:translateY(-3px); }
-
-    footer { text-align:center; padding:2rem; color:rgba(2,12,69,.55); font-size:.85rem; border-top:1px solid rgba(2,12,69,.12); }
-
-    @media (max-width:800px) {
-      nav { padding:1rem 1.5rem; } nav ul { gap:1rem; }
-      .scrollytelling .container { grid-template-columns:1fr; }
+    @media (max-width:900px) {
+      .landing-inner { grid-template-columns:1fr; padding:0 1.4rem 20vh; align-content:end; }
+      .landing-meta { display:none; }
+      .margin-note, .gauge { display:none; }
+      .top-logo { left:1.2rem; top:1.2rem; }
+      .top-cats { right:1.2rem; top:1rem; }
+      .hud { left:1.2rem; bottom:1.2rem; }
+      .checkpoint.left, .checkpoint.right { padding:0 1.2rem; justify-content:center; }
+      .cat-grid { grid-template-columns:1fr; }
     }
   </style>
 </head>
 <body>
 
-  <nav>
-    <div class="logo">TON NOM</div>
-    <ul>
-      <li><a href="#about">À propos</a></li>
-      <li><a href="#gallery">Galerie</a></li>
-      <li><a href="#work">Projets</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
+  <div class="grain"></div>
+  <div class="margin-note">Descente · Serre Chevalier · 2830 → 1397 m · MMXXVI</div>
+
+  <div class="top-logo">Loïc Fabre</div>
+
+  <div class="top-cats">
+    <button class="cats-button">Catégories</button>
+    <div class="cats-menu">
+      <a href="galerie.html?cat=Sport">Sport</a>
+      <a href="galerie.html?cat=Documentaire">Documentaire</a>
+      <a href="galerie.html?cat=Court-Métrage">Court-métrage</a>
+      <a href="galerie.html?cat=Bande-annonce">Bande-annonce</a>
+      <a href="galerie.html">Toute la galerie</a>
+    </div>
+  </div>
+
+  <nav class="gauge">
+    <button data-i="0"><span class="gauge-label">Qui suis-je</span></button>
+    <button data-i="1"><span class="gauge-label">Travaux récents</span></button>
+    <button data-i="2"><span class="gauge-label">Catégories</span></button>
+    <button data-i="3"><span class="gauge-label">Galerie</span></button>
+    <button data-i="4"><span class="gauge-label">Contact</span></button>
   </nav>
 
-  <section class="hero">
-    <video class="hero-video" autoplay muted loop playsinline poster="assets/images/hero-poster.jpg">
+  <section class="landing">
+    <video class="landing-video" autoplay muted loop playsinline poster="assets/images/hero-poster.jpg">
       <source src="assets/videos/showreel.mp4" type="video/mp4">
     </video>
-    <div class="hero-content">
-      <h1>Je raconte des <span>histoires</span><br>en images</h1>
-      <p>Vidéaste & réalisateur — Clips, documentaires, films corporate</p>
-    </div>
-    <div class="scroll-indicator"><span></span></div>
-  </section>
-
-  <section class="scrollytelling" id="about">
-    <div class="container">
-      <div data-animate>
-        <h2>Chaque plan est une <span>émotion</span></h2>
-        <p>Depuis 5 ans, je capture des moments bruts, des lumières naturelles et des récits authentiques.
-           Mon approche mêle documentaire et cinéma, avec une obsession : la vérité du sujet.</p>
-        <p>Basé à Paris, disponible partout dans le monde.</p>
+    <div class="landing-inner">
+      <div>
+        <p class="landing-kicker"><b>△</b> Serre Chevalier · Hautes-Alpes</p>
+        <h1>Je filme<br>ce qui <em>descend</em>.</h1>
+        <p class="landing-tag">Vidéaste — sport, documentaire, fiction. Basé à Serre Chevalier et Arles, 1433 mètres de dénivelé et quelques histoires à raconter.</p>
+        <a href="#descent" class="start-btn">Commencer la descente ↓</a>
       </div>
-      <div class="media-block" data-animate>
-        <img src="assets/images/about.jpg" alt="Tournage">
+      <div class="landing-meta">
+        <div class="meta-row"><span>Alt. départ</span><b>2830 M</b></div>
+        <div class="meta-row"><span>Alt. arrivée</span><b>1397 M</b></div>
+        <div class="meta-row"><span>Dénivelé</span><b class="sig">1433 M</b></div>
+        <div class="meta-row"><span>Checkpoints</span><b>05</b></div>
       </div>
     </div>
+    <svg class="landing-ridge" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 140 L120 118 L260 150 L420 88 L560 130 L720 68 L880 120 L1040 84 L1200 130 L1320 100 L1440 124 L1440 200 L0 200 Z" fill="#f2f1ed"/>
+      <path d="M0 140 L120 118 L260 150 L420 88 L560 130 L720 68 L880 120 L1040 84 L1200 130 L1320 100 L1440 124" fill="none" stroke="rgba(20,23,26,.35)" stroke-width="1.5"/>
+    </svg>
   </section>
 
-  <section class="stack-section" id="gallery">
-    <div class="stack-sticky">
-      <div class="stack-head">
-        <h2>Travaux <span>récents</span></h2>
-        <div class="stack-counter" id="stackCounter">01 / 08</div>
+  <section class="descent" id="descent">
+    <div class="scene" id="scene">
+
+      <div class="celestial" id="celestial"></div>
+
+      <div class="terrain" id="terrain">
+        <svg class="terrain-svg" viewBox="0 0 1440 5200" preserveAspectRatio="xMidYMin slice">
+          <g id="grid"></g>
+          <path class="mass" d="M720 260 C 690 700, 790 1000, 730 1400 C 670 1800, 760 2200, 710 2600 C 660 3000, 780 3400, 730 3800 C 680 4200, 770 4600, 720 5010 L 1440 5010 L 1440 260 Z"/>
+          <path id="pathBase" class="path-base" d="M720 260 C 690 700, 790 1000, 730 1400 C 670 1800, 760 2200, 710 2600 C 660 3000, 780 3400, 730 3800 C 680 4200, 770 4600, 720 5010"/>
+          <path id="pathProgress" class="path-progress" d="M720 260 C 690 700, 790 1000, 730 1400 C 670 1800, 760 2200, 710 2600 C 660 3000, 780 3400, 730 3800 C 680 4200, 770 4600, 720 5010"/>
+          <circle id="skierDot" class="skier-dot" r="7" cx="720" cy="260"/>
+
+          <!-- nuages ancrés sous le sommet -->
+          <g transform="translate(230,2450)">
+            <g class="cloud-anim">
+              <path class="cloud-path" transform="scale(1.8)" d="M10 30 Q20 12 38 18 Q48 4 66 12 Q84 6 92 20 Q108 22 110 30 Z"/>
+            </g>
+          </g>
+          <g transform="translate(850,3050)">
+            <g class="cloud-anim slow">
+              <path class="cloud-path" transform="scale(2.2)" d="M10 30 Q20 12 38 18 Q48 4 66 12 Q84 6 92 20 Q108 22 110 30 Z"/>
+            </g>
+          </g>
+          <g transform="translate(400,3620)">
+            <g class="cloud-anim">
+              <path class="cloud-path" transform="scale(1.5)" d="M10 30 Q20 12 38 18 Q48 4 66 12 Q84 6 92 20 Q108 22 110 30 Z"/>
+            </g>
+          </g>
+
+          <!-- télécabine -->
+          <path id="cablePath" class="deco-line" d="M1180 240 L1330 5060"/>
+          <g class="deco" transform="translate(1216,1400)">
+            <line class="deco-line" x1="0" y1="0" x2="0" y2="30"/>
+            <line class="deco-line" x1="-9" y1="0" x2="9" y2="0"/>
+          </g>
+          <g class="deco" transform="translate(1253,2600)">
+            <line class="deco-line" x1="0" y1="0" x2="0" y2="30"/>
+            <line class="deco-line" x1="-9" y1="0" x2="9" y2="0"/>
+          </g>
+          <g class="deco" transform="translate(1290,3800)">
+            <line class="deco-line" x1="0" y1="0" x2="0" y2="30"/>
+            <line class="deco-line" x1="-9" y1="0" x2="9" y2="0"/>
+          </g>
+          <g class="deco" transform="translate(1180,240)">
+            <rect class="deco-fill-strong" x="-15" y="-8" width="30" height="18" rx="2"/>
+            <text class="deco-label" x="-70" y="4">YRET</text>
+          </g>
+          <g class="deco" transform="translate(1330,5060)">
+            <rect class="deco-fill-strong" x="-17" y="-10" width="34" height="20" rx="2"/>
+          </g>
+          <g id="cabins">
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+            <g class="cabin"><line class="deco-line" x1="0" y1="0" x2="0" y2="9"/><rect class="deco-fill-strong" x="-8" y="9" width="16" height="13" rx="2"/><line class="deco-line" x1="-4" y1="14" x2="4" y2="14"/></g>
+          </g>
+
+          <!-- décors statiques -->
+          <g class="deco" transform="translate(980,2030)">
+            <path class="deco-fill" d="M0 0 L-14 24 L14 24 Z"/>
+            <path class="deco-fill" d="M0 -18 L-10 0 L10 0 Z"/>
+            <path class="deco-fill" d="M0 -32 L-6 -18 L6 -18 Z"/>
+            <text class="deco-label" x="18" y="4">CAIRN</text>
+          </g>
+          <g class="deco" transform="translate(1080,3030)">
+            <line class="deco-line" x1="0" y1="0" x2="0" y2="40"/>
+            <path class="deco-fill-strong" d="M0 0 L18 6 L0 12 Z"/>
+            <text class="deco-label" x="22" y="8">PISTE</text>
+          </g>
+          <g class="deco" transform="translate(950,4180)">
+            <g transform="translate(0,0)">
+              <line class="deco-line" x1="0" y1="0" x2="0" y2="22"/>
+              <path class="deco-fill" d="M0 0 L-10 14 L10 14 Z"/>
+              <path class="deco-fill" d="M0 -8 L-8 6 L8 6 Z"/>
+            </g>
+            <g transform="translate(26,4)">
+              <line class="deco-line" x1="0" y1="0" x2="0" y2="18"/>
+              <path class="deco-fill" d="M0 0 L-8 12 L8 12 Z"/>
+              <path class="deco-fill" d="M0 -6 L-6 5 L6 5 Z"/>
+            </g>
+            <g transform="translate(48,-2)">
+              <line class="deco-line" x1="0" y1="0" x2="0" y2="22"/>
+              <path class="deco-fill" d="M0 0 L-10 14 L10 14 Z"/>
+              <path class="deco-fill" d="M0 -8 L-8 6 L8 6 Z"/>
+            </g>
+            <text class="deco-label" x="-6" y="-18">FORÊT</text>
+          </g>
+          <g class="deco" transform="translate(1020,5010)">
+            <g transform="translate(0,0)">
+              <rect class="deco-fill" x="0" y="8" width="22" height="16"/>
+              <path class="deco-fill-strong" d="M-3 8 L11 -2 L25 8 Z"/>
+              <rect class="deco-line" x="7" y="14" width="4" height="6"/>
+              <rect class="deco-line" x="14" y="14" width="4" height="4"/>
+            </g>
+            <g transform="translate(38,4)">
+              <rect class="deco-fill" x="0" y="8" width="18" height="14"/>
+              <path class="deco-fill-strong" d="M-2 8 L9 -1 L20 8 Z"/>
+              <rect class="deco-line" x="6" y="14" width="4" height="6"/>
+            </g>
+            <g transform="translate(66,0)">
+              <rect class="deco-fill" x="0" y="8" width="20" height="16"/>
+              <path class="deco-fill-strong" d="M-2 8 L10 -2 L22 8 Z"/>
+              <rect class="deco-line" x="4" y="12" width="4" height="4"/>
+              <rect class="deco-line" x="12" y="14" width="4" height="6"/>
+            </g>
+            <text class="deco-label" x="0" y="-14">BRIANÇON</text>
+          </g>
+        </svg>
       </div>
-      <div class="stack" id="stack"></div>
-      <p class="stack-hint">Scroll pour faire défiler • Clique sur une carte pour ouvrir le projet</p>
+
+      <div class="hud">
+        <div class="alt-main"><span class="alt-num" id="altNum">2830</span><span class="alt-unit">M</span></div>
+        <span class="alt-label" id="altLabel">Yret</span>
+        <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="checkpoint left" id="cp1">
+        <div class="cp-card">
+          <img src="assets/images/about.jpg" alt="Portrait / tournage">
+          <div class="cp-inner">
+            <p class="cp-meta"><i>△</i> 01 — Qui suis-je</p>
+            <h2>Qui <em>suis-je</em> ?</h2>
+            <p>Je suis un étudiant et vidéaste passionné par la création audiovisuelle.</p>
+            <p>Depuis 2 ans, je capture sans cesse ce qui m'entoure, que ce soit pour des projets personnels ou professionnels. <strong>Transmettre une émotion</strong>, c'est ce qui me motive à raconter des histoires et à faire vibrer les spectateurs.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="checkpoint right" id="cp2">
+        <div class="cp-card">
+          <div class="cp-inner">
+            <p class="cp-meta"><i>△</i> 02 — Travaux récents</p>
+            <div class="stack-head">
+              <h2>Travaux <em>récents</em></h2>
+              <div class="stack-counter" id="stackCounter">01 / 07</div>
+            </div>
+            <div class="stack" id="stack"></div>
+            <p class="stack-hint">Scroll pour feuilleter · clique pour ouvrir</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="checkpoint left" id="cp3">
+        <div class="cp-card">
+          <div class="cp-inner">
+            <p class="cp-meta"><i>△</i> 03 — Catégories</p>
+            <h2>Explorer par <em>catégorie</em></h2>
+            <div class="cat-grid">
+              <a href="galerie.html?cat=Sport" class="cat-card">
+                <img src="assets/images/projet1.jpg" alt="">
+                <div class="cat-overlay"><h3>Sport</h3><span>descente, neige, vitesse</span></div>
+              </a>
+              <a href="galerie.html?cat=Documentaire" class="cat-card">
+                <img src="assets/images/projet2.jpg" alt="">
+                <div class="cat-overlay"><h3>Documentaire</h3><span>montagne, réel, portrait</span></div>
+              </a>
+              <a href="galerie.html?cat=Court-Métrage" class="cat-card">
+                <img src="assets/images/projet4.jpg" alt="">
+                <div class="cat-overlay"><h3>Court-métrage</h3><span>fiction & narration</span></div>
+              </a>
+              <a href="galerie.html?cat=Bande-annonce" class="cat-card">
+                <img src="assets/images/projet6.jpg" alt="">
+                <div class="cat-overlay"><h3>Bande-annonce</h3><span>rythme & montage</span></div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="checkpoint right" id="cp4">
+        <div class="cp-card">
+          <div class="cp-inner">
+            <p class="cp-meta"><i>△</i> 04 — Galerie</p>
+            <h2>Plus de <em>projets</em></h2>
+            <p>Toute ma pellicule, d'un seul geste.</p>
+            <a href="galerie.html" class="strip-btn">
+              <span class="strip-holes"></span>
+              <span class="strip-frames" id="stripFrames"></span>
+              <span class="strip-holes"></span>
+              <span class="strip-label">
+                <span class="strip-count" id="stripCount">07 films</span>
+                <span class="strip-go">Voir la galerie →</span>
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="checkpoint left" id="cp5">
+        <div class="cp-card">
+          <div class="cp-inner" id="contact">
+            <p class="cp-meta"><i>△</i> 05 — Contact · Arrivée</p>
+            <h2>Nous voilà <em>en bas</em></h2>
+            <p>Un projet en tête ? Parlons-en.</p>
+            <form action="https://formspree.io/f/xzebjalo" method="POST" class="contact-form">
+              <input type="text" name="nom" placeholder="Votre nom" required>
+              <input type="email" name="email" placeholder="Votre email" required>
+              <textarea name="message" rows="4" placeholder="Décrivez votre projet…" required></textarea>
+              <button type="submit" class="btn">Envoyer</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
     </div>
   </section>
-
-  <section class="projects" id="work">
-    <h2>Projets <span>sélectionnés</span></h2>
-    <div class="project-grid">
-      <a href="https://vimeo.com/000000001" class="project-card glightbox">
-        <img src="assets/images/projet1.jpg" alt="">
-        <div class="overlay"><span>Documentaire</span><h3>Les Oubliés de la Nuit</h3></div>
-      </a>
-      <a href="https://vimeo.com/000000002" class="project-card glightbox">
-        <img src="assets/images/projet2.jpg" alt="">
-        <div class="overlay"><span>Clip musical</span><h3>Écho — Artiste X</h3></div>
-      </a>
-      <a href="https://vimeo.com/000000003" class="project-card glightbox">
-        <img src="assets/images/projet3.jpg" alt="">
-        <div class="overlay"><span>Corporate</span><h3>Marque Y — Campaign</h3></div>
-      </a>
-    </div>
-  </section>
-
-  <section class="contact" id="contact">
-    <h2>Travaillons ensemble</h2>
-    <p>Un projet en tête ? Parlons-en.</p>
-    <form action="https://formspree.io/f/TON_ID" method="POST" class="contact-form">
-      <input type="text" name="nom" placeholder="Votre nom" required>
-      <input type="email" name="email" placeholder="Votre email" required>
-      <textarea name="message" rows="5" placeholder="Décrivez votre projet…" required></textarea>
-      <button type="submit" class="btn">Envoyer</button>
-    </form>
-  </section>
-
-  <footer>© 2026 — Ton Nom. Tous droits réservés.</footer>
 
   <div class="project-modal" id="projectModal">
     <div class="modal-card">
       <button class="modal-close" id="modalClose">✕</button>
       <img id="modalImg" src="" alt="">
-      <div class="modal-body">
-        <div><h3 id="modalTitle"></h3><span class="year" id="modalYear"></span></div>
-        <div class="modal-actions"><a id="modalLink" href="#" target="_blank" rel="noopener">▶ Voir la vidéo</a></div>
+      <div class="modal-content">
+        <h3 id="modalTitle"></h3>
+        <span class="year" id="modalYear"></span>
+        <p class="modal-desc" id="modalDesc"></p>
+        <div class="modal-actions"><a id="modalLink" href="#" target="_blank" rel="noopener">Voir la vidéo</a></div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>
   <script>
-    gsap.registerPlugin(ScrollTrigger);
+    const scene = document.getElementById('scene');
+    const descent = document.querySelector('.descent');
+    const terrain = document.getElementById('terrain');
+    const path = document.getElementById('pathBase');
+    const progressPath = document.getElementById('pathProgress');
+    const skierDot = document.getElementById('skierDot');
+    const altNum = document.getElementById('altNum');
+    const altLabel = document.getElementById('altLabel');
+    const progressFill = document.getElementById('progressFill');
+    const modal = document.getElementById('projectModal');
 
-    gsap.from('.hero h1', { y:60, opacity:0, duration:1.2, ease:'power3.out' });
-    gsap.from('.hero p',  { y:40, opacity:0, duration:1,   ease:'power3.out', delay:.4 });
-    gsap.utils.toArray('[data-animate]').forEach(el => {
-      gsap.fromTo(el, { y:60, opacity:0 }, { y:0, opacity:1, duration:1, ease:'power3.out',
-        scrollTrigger:{ trigger:el, start:'top 85%' } });
-    });
-    gsap.utils.toArray('.media-block img').forEach(img => {
-      gsap.to(img, { yPercent:15, ease:'none',
-        scrollTrigger:{ trigger:img.parentElement, start:'top bottom', end:'bottom top', scrub:1 } });
+    const cablePath = document.getElementById('cablePath');
+    const cableLen = cablePath.getTotalLength();
+    const cabinEls = Array.from(document.querySelectorAll('.cabin'));
+    const celestial = document.getElementById('celestial');
+
+    const pathLen = path.getTotalLength();
+    progressPath.style.strokeDasharray = pathLen;
+
+    const ALT_TOP = 2830, ALT_BOTTOM = 1397;
+    const Y_TOP = 260, Y_BOTTOM = 5010;
+
+    /* lignes de niveau */
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const grid = document.getElementById('grid');
+    [2800, 2600, 2400, 2200, 2000, 1800, 1600, 1400].forEach(alt => {
+      const y = Y_TOP + (ALT_TOP - alt) / (ALT_TOP - ALT_BOTTOM) * (Y_BOTTOM - Y_TOP);
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', 0); line.setAttribute('x2', 1440);
+      line.setAttribute('y1', y); line.setAttribute('y2', y);
+      line.setAttribute('class', 'grid-line');
+      grid.appendChild(line);
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', 32); label.setAttribute('y', y - 10);
+      label.setAttribute('class', 'grid-label');
+      label.textContent = alt + ' M';
+      grid.appendChild(label);
     });
 
+    /* ══ PROJETS ══ */
     const stackImages = [
-      { src:'assets/images/projet1.jpg', title:'Clip musical', year:'2024', video:'https://vimeo.com/000000001' },
-      { src:'assets/images/projet2.jpg', title:'Documentaire', year:'2024', video:'https://vimeo.com/000000002' },
-      { src:'assets/images/projet3.jpg', title:'Corporate',    year:'2023', video:'https://vimeo.com/000000003' },
-      { src:'assets/images/projet4.jpg', title:'Short film',   year:'2023', video:'https://vimeo.com/000000004' },
-      { src:'assets/images/projet5.jpg', title:'Clip — Nuit',  year:'2022', video:'https://vimeo.com/000000005' },
-      { src:'assets/images/projet6.jpg', title:'Making-of',    year:'2022', video:'https://vimeo.com/000000006' },
-      { src:'assets/images/projet7.jpg', title:'Pub',          year:'2021', video:'https://vimeo.com/000000007' },
-      { src:'assets/images/projet8.jpg', title:'Portrait',     year:'2021', video:'https://vimeo.com/000000008' },
+      { src:'assets/images/projet1.jpg', cat:'Sport', title:'Dusty Days!', year:'2026', video:'https://www.youtube.com/watch?v=by8pjg73mTM', desc:"Court-métrage de vélo de descente avec Maxime Lamy." },
+      { src:'assets/images/projet2.jpg', cat:'Documentaire', title:'Les Larmes glacées', year:'2026', video:'https://www.youtube.com/watch?v=esztftRzZ7k&t=0s', desc:"Documentaire sur le photographe Olivier de Sépibus et son travail sur les montagnes." },
+      { src:'assets/images/projet3.jpg', cat:'Sport', title:'Spring', year:'2026', video:'https://www.youtube.com/watch?v=t1dzKhLEwcE', desc:"Court-métrage de snowboard expérimental avec un ami." },
+      { src:'assets/images/projet4.jpg', cat:'Court-Métrage', title:'Le Verger', year:'2026', video:'https://www.youtube.com/watch?v=ofn61LHjowA', desc:"Courte vidéo sur le thème de la nature et vieillir." },
+      { src:'assets/images/projet5.jpg', cat:'Court-Métrage', title:'Joe l indien', year:'2026', video:'https://www.youtube.com/watch?v=SXiOEWL2Ax4', desc:"Court-métrage créé dans le cadre d'un concours académique : l'entraide, le bien-être et la solidarité à travers le jeu vidéo." },
+      { src:'assets/images/projet6.jpg', cat:'Bande-annonce', title:'Ciné-Phare', year:'2026', video:'https://www.youtube.com/watch?v=z0Z0Eg3mmM4', desc:"Réalisation du montage de la bande annonce pour l'édition 2026 du Festival Ciné-Phare." },
+      { src:'assets/images/projet7.jpg', cat:'Court-Métrage', title:'Fake News', year:'2026', video:'https://www.youtube.com/watch?v=xFAt-kRbwZ8', desc:"Court-métrage réalisé dans le cadre d'un projet académique sur les fake news et leurs conséquences." }
     ];
-    const VISIBLE = 5, N = stackImages.length;
-    const stackEl   = document.getElementById('stack');
-    const counterEl = document.getElementById('stackCounter');
-    const sectionEl = document.querySelector('.stack-section');
-    let currentIdx  = 0;
+    const N = stackImages.length;
 
-    const cards = Array.from({ length: VISIBLE }, (_, p) => {
+    /* ══ STACK SCROLL-DRIVEN ══ */
+    const stackEl = document.getElementById('stack');
+    const counterEl = document.getElementById('stackCounter');
+    const VISIBLE = 5;
+    let currentIdx = 0;
+
+    const cards = Array.from({ length:VISIBLE }, (_, pos) => {
       const c = document.createElement('div');
       c.className = 'stack-card';
       c.innerHTML = `<img src="" alt=""><div class="stack-label"><h3></h3><span></span></div>`;
-      c.addEventListener('click', () => openModal(stackImages[(currentIdx + p) % N]));
+      c.addEventListener('click', () => openModal(stackImages[(currentIdx + pos) % N]));
       stackEl.appendChild(c);
       return c;
     });
 
     const ease = t => t * t * (3 - 2 * t);
 
-    function renderStack() {
-      const rect  = sectionEl.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      const raw   = Math.min(Math.max(-rect.top / total, 0), 1);
-      const t     = raw * N;
-      const idx   = Math.floor(t) % N;
+    function renderStack(local) {
+      const t = local * N;
+      const idx = Math.floor(t) % N;
       const shift = ease(t - Math.floor(t));
-      currentIdx  = idx;
+      currentIdx = idx;
 
-      cards.forEach((card, p) => {
-        const data = stackImages[(idx + p) % N];
-        const img  = card.querySelector('img');
+      cards.forEach((card, pos) => {
+        const data = stackImages[(idx + pos) % N];
+        const img = card.querySelector('img');
         if (img.dataset.src !== data.src) { img.dataset.src = data.src; img.src = data.src; }
-        card.querySelector('h3').textContent   = data.title;
+        card.querySelector('h3').textContent = data.title;
         card.querySelector('span').textContent = data.year;
 
-        const depth = p - shift;
+        const depth = pos - shift;
         let y, scale, opacity;
-        if (p === 0) { y = -shift * 8;  scale = 1 + shift * .12;  opacity = 1 - shift; }
-        else         { y = -depth * 16; scale = 1 - depth * .035; opacity = 1; }
-        if (p === VISIBLE - 1) opacity = Math.max(0, Math.min(1, 1 - (depth - (VISIBLE - 2))));
+        if (pos === 0) { y = -shift * 10; scale = 1 + shift * .08; opacity = 1 - shift; }
+        else { y = -depth * 14; scale = 1 - depth * .03; opacity = 1; }
+        if (pos === VISIBLE - 1) opacity = Math.max(0, Math.min(1, 1 - (depth - (VISIBLE - 2))));
 
         card.style.transform = `translateY(${y}px) scale(${scale})`;
-        card.style.opacity   = opacity;
-        card.style.zIndex    = VISIBLE - p;
-        card.style.pointerEvents = (p === 0 && shift > .5) ? 'none' : 'auto';
+        card.style.opacity = opacity;
+        card.style.zIndex = VISIBLE - pos;
       });
-
       counterEl.textContent = String(idx + 1).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
     }
-    addEventListener('scroll', () => requestAnimationFrame(renderStack), { passive:true });
-    addEventListener('resize', renderStack);
-    renderStack();
 
-    const modal = document.getElementById('projectModal');
+    /* ══ BOUTON PELLICULE : photogrammes générés depuis les projets ══ */
+    const stripFrames = document.getElementById('stripFrames');
+    stackImages.forEach(d => {
+      const img = document.createElement('img');
+      img.src = d.src;
+      img.alt = d.title;
+      stripFrames.appendChild(img);
+    });
+    document.getElementById('stripCount').textContent = String(N).padStart(2,'0') + ' films';
+
+    /* ══ TIMELINE ══ */
+    const timeline = [
+      { type:'move', r0:0.00, r1:0.08, p0:0.00, p1:0.12 },
+      { type:'hold', r0:0.08, r1:0.18, p:0.12, cp:'cp1' },
+      { type:'move', r0:0.18, r1:0.26, p0:0.12, p1:0.30 },
+      { type:'hold', r0:0.26, r1:0.40, p:0.30, cp:'cp2' },
+      { type:'move', r0:0.40, r1:0.48, p0:0.30, p1:0.50 },
+      { type:'hold', r0:0.48, r1:0.58, p:0.50, cp:'cp3' },
+      { type:'move', r0:0.58, r1:0.66, p0:0.50, p1:0.72 },
+      { type:'hold', r0:0.66, r1:0.76, p:0.72, cp:'cp4' },
+      { type:'move', r0:0.76, r1:0.86, p0:0.72, p1:1.00 },
+      { type:'hold', r0:0.86, r1:1.00, p:1.00, cp:'cp5' }
+    ];
+    const holds = timeline.filter(s => s.type === 'hold');
+    const checkpointIds = holds.map(h => h.cp);
+
+    const gaugeBtns = Array.from(document.querySelectorAll('.gauge button'));
+    gaugeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const seg = holds[parseInt(btn.dataset.i, 10)];
+        const rMid = (seg.r0 + seg.r1) / 2;
+        const total = descent.offsetHeight - window.innerHeight;
+        const top = descent.getBoundingClientRect().top + window.scrollY + rMid * total;
+        window.scrollTo({ top, behavior:'smooth' });
+      });
+    });
+
+    const clamp = (v,min,max) => Math.max(min, Math.min(max, v));
+
+    function getState(raw) {
+      for (const seg of timeline) {
+        if (raw >= seg.r0 && raw <= seg.r1) {
+          if (seg.type === 'hold') return { p:seg.p, cp:seg.cp, local:(raw - seg.r0)/(seg.r1 - seg.r0) };
+          const local = (raw - seg.r0)/(seg.r1 - seg.r0);
+          return { p:seg.p0 + (seg.p1 - seg.p0)*local, cp:null, local };
+        }
+      }
+      return { p:1, cp:null, local:1 };
+    }
+
+    function setPhase(p) {
+      scene.classList.remove('phase-fog','phase-dusk','phase-night');
+      document.body.classList.remove('night');
+      if (p > .74) { scene.classList.add('phase-night'); document.body.classList.add('night'); }
+      else if (p > .52) scene.classList.add('phase-dusk');
+      else if (p > .28) scene.classList.add('phase-fog');
+    }
+
+    function render() {
+      const rect = descent.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const raw = clamp(-rect.top / total, 0, 1);
+      const state = getState(raw);
+      const p = state.p;
+
+      const point = path.getPointAtLength(pathLen * p);
+      terrain.style.transform = `translateY(${window.innerHeight * 0.52 - point.y}px)`;
+      skierDot.setAttribute('cx', point.x);
+      skierDot.setAttribute('cy', point.y);
+      progressPath.style.strokeDashoffset = pathLen * (1 - p);
+
+      /* télécabine */
+      cabinEls.forEach((cabin, i) => {
+        const q = ((i / cabinEls.length) + p * 0.85) % 1;
+        const pt = cablePath.getPointAtLength(q * cableLen);
+        cabin.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+      });
+
+      /* soleil / lune */
+      celestial.style.left = (10 + p * 78) + '%';
+      celestial.style.top = (32 - Math.sin(p * Math.PI) * 16) + '%';
+
+      const alt = Math.round(ALT_TOP - (ALT_TOP - ALT_BOTTOM) * p);
+      altNum.textContent = alt;
+      if (alt >= 2700) altLabel.textContent = 'Yret';
+      else if (alt >= 2500) altLabel.textContent = 'Cucumelle';
+      else if (alt >= 2300) altLabel.textContent = 'Col du Prorel';
+      else if (alt >= 2000) altLabel.textContent = 'Grand Serre';
+      else if (alt >= 1650) altLabel.textContent = 'Remparts';
+      else altLabel.textContent = 'Briançon';
+
+      progressFill.style.width = (raw * 100) + '%';
+      setPhase(p);
+      document.body.classList.toggle('has-cp', !!state.cp);
+
+      checkpointIds.forEach(id => document.getElementById(id).classList.toggle('active', state.cp === id));
+
+      let activeIdx = -1;
+      holds.forEach((h, i) => { if (raw >= h.r0) activeIdx = i; });
+      gaugeBtns.forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+
+      if (state.cp === 'cp2') renderStack(state.local);
+    }
+
+    renderStack(0);
+    window.addEventListener('scroll', () => requestAnimationFrame(render), { passive:true });
+    window.addEventListener('resize', render);
+    render();
+
+    /* ══ MODALE ══ */
     function openModal(data) {
-      document.getElementById('modalImg').src   = data.src;
+      document.getElementById('modalImg').src = data.src;
       document.getElementById('modalTitle').textContent = data.title;
-      document.getElementById('modalYear').textContent  = data.year;
+      document.getElementById('modalYear').textContent = data.cat + ' — ' + data.year;
+      document.getElementById('modalDesc').textContent = data.desc;
       document.getElementById('modalLink').href = data.video;
       modal.classList.add('open');
       document.body.classList.add('locked');
@@ -302,9 +742,7 @@
     }
     document.getElementById('modalClose').addEventListener('click', closeModal);
     modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-    addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-
-    GLightbox({ selector: '.glightbox' });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   </script>
 </body>
 </html>
